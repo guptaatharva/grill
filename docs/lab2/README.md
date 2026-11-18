@@ -153,15 +153,15 @@ All media was made for this project: the three viva screen SVGs and the icon; th
 
 ## AI usage log
 
-**Context for the evaluator:** the course teacher allowed agentic AI for this exercise. The page, media, captions and this README were produced with **Claude Code (Claude Opus 5.5)** acting as an agent in the repo, with me directing the domain and reviewing the result. The matrix above was drafted by the AI from Grill's product brief and then checked by me.
+**Context for the evaluator:** the course teacher allowed agentic AI for this exercise. The page, media, captions and this README were produced with **an AI coding agent** acting as an agent in the repo, with me directing the domain and reviewing the result. The matrix above was drafted by the AI from Grill's product brief and then checked by me.
 
 | Tool | What I asked (one line) | What I kept | What I changed or rejected, and why |
 |---|---|---|---|
-| Claude Code | Build the Lab 2 page for the Grill domain with Tailwind, no JS | Page structure, check-in flow, report, print layout | Moved Tailwind from the CDN to a compiled `styles.css` (see wrong suggestion 1) |
-| Claude Code | Make our own video and captions without stock media | Video rendered from HTML scenes + ffmpeg; two-voice VTT | No voice-over, because no text-to-speech was available; captions carry the dialogue and the sound cues instead |
-| Claude Code | Let the role and extra-time choices change the rest of the page | `body:has(#…:checked)` as Tailwind custom variants `examiner:` / `extra-time:` | Put the role radios **outside** the check-in form (see wrong suggestion 2) |
-| Claude Code | Reorder the page for examiners | Rejected | CSS `order` would break keyboard tab order; added a "Jump to report" link instead |
-| Claude Code | Test every context in Chrome and capture evidence | DevTools-protocol screenshots, overflow checks, print PDF | Found and fixed a 320 px overflow and a label-layout bug before submitting |
+| AI coding agent | Build the Lab 2 page for the Grill domain with Tailwind, no JS | Page structure, check-in flow, report, print layout | Moved Tailwind from the CDN to a compiled `styles.css` (see wrong suggestion 1) |
+| AI coding agent | Make our own video and captions without stock media | Video rendered from HTML scenes + ffmpeg; two-voice VTT | No voice-over, because no text-to-speech was available; captions carry the dialogue and the sound cues instead |
+| AI coding agent | Let the role and extra-time choices change the rest of the page | `body:has(#…:checked)` as Tailwind custom variants `examiner:` / `extra-time:` | Put the role radios **outside** the check-in form (see wrong suggestion 2) |
+| AI coding agent | Reorder the page for examiners | Rejected | CSS `order` would break keyboard tab order; added a "Jump to report" link instead |
+| AI coding agent | Test every context in Chrome and capture evidence | DevTools-protocol screenshots, overflow checks, print PDF | Found and fixed a 320 px overflow and a label-layout bug before submitting |
 
 **AI suggestions that were wrong or unsuitable, and how they were caught:**
 
