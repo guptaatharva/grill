@@ -5,7 +5,8 @@
   "scripts": {
     "build:viva": "tailwindcss -i landing/src/viva-day.input.css -o landing/css/viva-day.css --minify",
     "watch:viva": "tailwindcss -i landing/src/viva-day.input.css -o landing/css/viva-day.css --watch",
-    "pack:lab2": "bash scripts/pack-lab2.sh"
+    "pack:lab2": "bash scripts/pack-lab2.sh",
+    "pack:lab3": "bash scripts/pack-lab3.sh"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.17",

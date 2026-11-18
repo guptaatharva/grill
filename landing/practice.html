@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grill · Practice room</title>
+  <meta name="description" content="Practise your viva on your own repo: Grill analyses the code in the background, asks grounded questions, keeps your practice log and tells you when to leave for viva day.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/practice.css">
+  <!-- Apply the saved theme before first paint so there is no flash. -->
+  <script>
+    try {
+      var p = JSON.parse(localStorage.getItem('grill.prefs') || '{}');
+      if (p.theme === 'light' || p.theme === 'dark') document.documentElement.dataset.theme = p.theme;
+    } catch (e) { /* storage blocked: app.js shows a banner */ }
+  </script>
+  <script defer src="js/practice/analyser-core.js"></script>
+  <script defer src="js/practice/storage.js"></script>
+  <script defer src="js/practice/db.js"></script>
+  <script defer src="js/practice/geo.js"></script>
+  <script defer src="js/practice/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img src="assets/icon.svg" alt="" width="36" height="36">
+      <span class="brand-name">Grill</span>
+      <span class="brand-tag">Practice room</span>
+    </a>
+    <p class="greeting" id="greeting">Welcome.</p>
+    <button class="btn btn-ghost" type="button" id="open-settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </header>
+
+  <section class="api-strip" aria-label="Browser features this page uses">
+    <div class="chip" id="chip-local"><span class="dot"></span><b>Local storage</b><span class="chip-state">…</span></div>
+    <div class="chip" id="chip-session"><span class="dot"></span><b>Session storage</b><span class="chip-state">…</span></div>
+    <div class="chip" id="chip-idb"><span class="dot"></span><b>IndexedDB</b><span class="chip-state">…</span></div>
+    <div class="chip" id="chip-geo"><span class="dot"></span><b>Geolocation</b><span class="chip-state">…</span></div>
+    <div class="chip" id="chip-worker"><span class="dot"></span><b>Web Worker</b><span class="chip-state">…</span></div>
+  </section>
+
+  <div id="banners" class="banners" aria-live="polite"></div>
+
+  <main id="main" class="grid">
+
+    <!-- 1 · Web Worker -->
+    <section class="card area-analyse" id="analyse" aria-labelledby="h-analyse">
+      <div class="card-head">
+        <h2 id="h-analyse"><span class="step">1</span> Analyse your repo</h2>
+        <span class="api-tag">Web Worker</span>
+      </div>
+      <p class="lede">Grill reads every file, measures each function and finds what an examiner will ask about. It runs in a background worker, so the page stays usable while it works.</p>
+
+      <form id="an-form" class="an-form">
+        <fieldset class="seg" id="an-source">
+          <legend class="sr-only">What to analyse</legend>
+          <label><input type="radio" name="source" value="sample" checked> Sample repo</label>
+          <label><input type="radio" name="source" value="folder"> My own folder</label>
+        </fieldset>
+
+        <div class="row" data-source="sample">
+          <label class="field">
+            <span>Repo name</span>
+            <input id="an-repo" name="repo" value="shop-api" maxlength="40" autocomplete="off" required>
+          </label>
+          <label class="field">
+            <span>Size</span>
+            <select id="an-size" name="size">
+              <option value="500">500 files · ~125k lines</option>
+              <option value="2000">2,000 files · ~0.5M lines</option>
+              <option value="6000">6,000 files · ~1.5M lines</option>
+              <option value="12000">12,000 files · ~3M lines</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" data-source="folder" hidden>
+          <label class="field field-wide">
+            <span>Project folder (JavaScript / TypeScript; node_modules is skipped)</span>
+            <input type="file" id="an-folder" webkitdirectory directory multiple>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" id="an-run">Analyse in background</button>
+          <button class="btn" type="button" id="an-main" title="Runs the same analysis without the worker. The page freezes until it finishes.">Compare: run on main thread</button>
+          <button class="btn btn-danger" type="button" id="an-cancel" hidden>Cancel</button>
+        </div>
+      </form>
+
+      <div class="progress-wrap" id="an-progress-wrap" hidden>
+        <progress id="an-progress" max="100" value="0"></progress>
+        <p class="small" id="an-progress-label" aria-live="polite">Starting…</p>
+      </div>
+
+      <div class="heartbeat" aria-label="Page responsiveness check">
+        <div class="hb-track" aria-hidden="true"><span class="hb-dot" id="hb-dot"></span></div>
+        <dl class="hb-stats">
+          <div><dt>Frame gap now</dt><dd id="hb-now">–</dd></div>
+          <div><dt>Longest freeze, last run</dt><dd id="hb-max">–</dd></div>
+          <div><dt>Clicks during run</dt><dd id="hb-clicks">0</dd></div>
+        </dl>
+        <button class="btn btn-small" type="button" id="hb-tap">Tap me while it runs</button>
+      </div>
+
+      <div id="an-result" class="an-result" hidden>
+        <p class="small muted" id="an-when"></p>
+        <dl class="stats" id="an-stats"></dl>
+        <div class="histo" id="an-histo" role="img"></div>
+        <h3 class="h3">Likely viva questions</h3>
+        <ol class="q-preview" id="an-questions"></ol>
+      </div>
+    </section>
+
+    <!-- 2 · Session storage -->
+    <section class="card area-practice" id="practice" aria-labelledby="h-practice">
+      <div class="card-head">
+        <h2 id="h-practice"><span class="step">2</span> Practice viva</h2>
+        <span class="api-tag">Session storage</span>
+      </div>
+      <p class="lede">Your answers and time spent are saved for <strong>this tab only</strong>. Reload and you carry on where you were; a new tab starts fresh.</p>
+
+      <div id="pr-empty" class="empty" hidden>
+        <p>Analyse a repo first. Questions come from your code, so there is nothing to ask yet.</p>
+        <a class="btn" href="#analyse">Go to step 1</a>
+      </div>
+
+      <div id="pr-ready" hidden>
+        <p id="pr-ready-text"></p>
+        <div class="row">
+          <label class="field">
+            <span>Time per question</span>
+            <select id="pr-limit">
+              <option value="0">No time limit</option>
+              <option value="120">2 minutes</option>
+              <option value="300">5 minutes</option>
+              <option value="600">10 minutes</option>
+            </select>
+          </label>
+        </div>
+        <p class="small muted" id="pr-limit-note"></p>
+        <button class="btn btn-primary" type="button" id="pr-start">Start practice</button>
+      </div>
+
+      <div id="pr-run" hidden>
+        <div class="pr-top">
+          <span class="small" id="pr-count">Question 1 of 5</span>
+          <span class="timer-wrap"><span class="small muted" id="pr-timer-label">Time spent</span> <span class="timer" id="pr-timer" role="timer" aria-live="off">0:00</span>
+            <button class="btn btn-small btn-ghost" type="button" id="pr-nolimit" hidden>Remove limit</button></span>
+        </div>
+        <div class="bar" id="pr-bar-wrap"><span id="pr-bar"></span></div>
+        <p class="q-text" id="pr-question"></p>
+        <figure class="code-fig">
+          <figcaption><code id="pr-cite"></code><span class="small muted" id="pr-code-note"></span></figcaption>
+          <pre class="code" id="pr-code" tabindex="0"></pre>
+        </figure>
+        <label class="field field-wide">
+          <span>Your answer (saved as you type)</span>
+          <textarea id="pr-answer" rows="5" placeholder="Answer as you would out loud: name the functions and lines you mean."></textarea>
+        </label>
+        <div id="pr-reveal" class="reveal" hidden>
+          <p class="small"><strong>What examiners look for:</strong> <span id="pr-hint"></span></p>
+          <p class="small" id="pr-grounded"></p>
+          <p class="small">How did you do?</p>
+          <div class="rate" role="group" aria-label="Rate your answer">
+            <button class="btn" type="button" data-rate="2">Nailed it</button>
+            <button class="btn" type="button" data-rate="1">Partly</button>
+            <button class="btn" type="button" data-rate="0">Missed it</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="pr-done">I'm done: show what to look for</button>
+          <button class="btn btn-ghost" type="button" id="pr-quit">Abandon</button>
+        </div>
+      </div>
+
+      <div id="pr-summary" hidden>
+        <p class="score" id="pr-score"></p>
+        <p class="small" id="pr-saved"></p>
+        <ol class="q-review" id="pr-review"></ol>
+        <button class="btn btn-primary" type="button" id="pr-again">Practise again</button>
+      </div>
+    </section>
+
+    <!-- 3 · Geolocation -->
+    <section class="card area-viva" id="vivaday" aria-labelledby="h-viva">
+      <div class="card-head">
+        <h2 id="h-viva"><span class="step">3</span> Viva day</h2>
+        <span class="api-tag">Geolocation</span>
+      </div>
+      <p class="lede">Finds your nearest viva centre and tells you when to leave, so you reach the room before check-in closes.</p>
+
+      <label class="field">
+        <span>My viva slot (saved on this device)</span>
+        <input type="datetime-local" id="viva-slot">
+      </label>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="geo-find">Find my nearest centre</button>
+        <span class="small muted" id="geo-perm"></span>
+      </div>
+
+      <div id="geo-error" class="alert" role="alert" hidden></div>
+
+      <div id="geo-result" class="geo-result" hidden>
+        <p class="small muted" id="geo-when"></p>
+        <p class="centre"><strong id="geo-centre"></strong><br><span class="small" id="geo-room"></span></p>
+        <dl class="stats stats-3">
+          <div><dt>Distance</dt><dd id="geo-km"></dd></div>
+          <div><dt>Travel</dt><dd id="geo-travel"></dd></div>
+          <div><dt>Leave by</dt><dd id="geo-leave"></dd></div>
+        </dl>
+        <p class="small muted" id="geo-others"></p>
+      </div>
+
+      <div id="geo-manual" class="manual" hidden>
+        <label class="field">
+          <span>Pick your centre instead</span>
+          <select id="geo-pick">
+            <option value="">Choose a centre…</option>
+          </select>
+        </label>
+        <p class="small" id="geo-manual-info"></p>
+      </div>
+    </section>
+
+    <!-- Session storage: per-tab activity -->
+    <aside class="card area-activity" aria-labelledby="h-activity">
+      <div class="card-head">
+        <h2 id="h-activity">This tab</h2>
+        <span class="api-tag">Session storage</span>
+      </div>
+      <p class="small">Tab <code id="tab-id">----</code> · opened <span id="tab-opened"></span></p>
+      <ol class="activity" id="activity"></ol>
+    </aside>
+
+    <!-- 4 · IndexedDB -->
+    <section class="card area-log" id="log" aria-labelledby="h-log">
+      <div class="card-head">
+        <h2 id="h-log"><span class="step">4</span> Practice log</h2>
+        <span class="api-tag">IndexedDB</span>
+      </div>
+      <div class="log-top">
+        <dl class="stats stats-4" id="log-stats">
+          <div><dt>Sessions</dt><dd id="log-count">0</dd></div>
+          <div><dt>Average</dt><dd id="log-avg">–</dd></div>
+          <div><dt>Best</dt><dd id="log-best">–</dd></div>
+          <div><dt>Trend</dt><dd><svg id="log-spark" class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-label="Score trend"></svg></dd></div>
+        </dl>
+        <div class="log-tools">
+          <label class="field field-search">
+            <span class="sr-only">Search the log</span>
+            <input type="search" id="log-search" placeholder="Search repo or notes">
+          </label>
+          <button class="btn btn-primary" type="button" id="log-add">+ Log a viva</button>
+        </div>
+      </div>
+      <div id="log-error" class="alert" role="alert" hidden></div>
+      <p id="log-empty" class="empty" hidden>No practice sessions yet. Finish a practice in step 2, or log a viva you did elsewhere.</p>
+      <ol class="log-list" id="log-list"></ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Grill · CSC413 Lab 3 · Everything on this page stays in your browser.</p>
+  </footer>
+
+  <!-- Settings (Local storage) -->
+  <dialog id="settings" aria-labelledby="h-settings">
+    <form method="dialog" id="settings-form">
+      <h2 id="h-settings">Settings</h2>
+      <p class="small muted">Saved in local storage: they stay after you close the browser, and every open Grill tab updates at once.</p>
+      <label class="field"><span>Your name</span><input name="name" maxlength="40" autocomplete="given-name"></label>
+      <label class="field"><span>Theme</span>
+        <select name="theme"><option value="system">Match my device</option><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+      <div class="row">
+        <label class="field"><span>Time per question</span>
+          <select name="secondsPerQuestion"><option value="0">No time limit</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select>
+        </label>
+        <label class="field"><span>Questions per practice</span>
+          <select name="questionsPerSession"><option value="3">3</option><option value="5">5</option><option value="8">8</option><option value="10">10</option></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="extraTime"> I have approved extra time (1.5× any time limit)</label>
+      <label class="check"><input type="checkbox" name="tagLocation"> Add my nearest centre to saved practice sessions</label>
+
+      <details class="diag">
+        <summary>Diagnostics (for testing error handling)</summary>
+        <p class="small muted">Local storage uses <span id="diag-usage">0 KB</span>.</p>
+        <div class="actions">
+          <button class="btn btn-small" type="button" id="diag-quota">Fill local storage until it fails</button>
+          <button class="btn btn-small" type="button" id="diag-idb">Make an invalid IndexedDB write</button>
+          <button class="btn btn-small" type="button" id="diag-worker">Send the worker a bad job</button>
+          <button class="btn btn-small btn-danger" type="button" id="diag-reset">Forget everything</button>
+        </div>
+      </details>
+
+      <div class="actions end">
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="save" id="settings-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add / edit a practice record (IndexedDB) -->
+  <dialog id="record" aria-labelledby="h-record">
+    <form method="dialog" id="record-form">
+      <h2 id="h-record">Log a viva</h2>
+      <input type="hidden" name="id">
+      <label class="field"><span>Repo</span><input name="repo" required maxlength="60"></label>
+      <div class="row">
+        <label class="field"><span>Date</span><input type="date" name="date" required></label>
+        <label class="field"><span>Score (%)</span><input type="number" name="score" min="0" max="100" step="1" required></label>
+      </div>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="4" maxlength="1000" placeholder="What went well, what to revise"></textarea></label>
+      <p class="small field-error" id="record-error" hidden></p>
+      <div class="actions end">
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
