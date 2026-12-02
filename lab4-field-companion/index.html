@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grill · Field companion</title>
+  <meta name="description" content="Viva-day log for examiners: record each viva where it happens, keep working offline, and see marking drift across the day.">
+  <meta name="theme-color" content="#16120f">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#main">
+      <img src="icons/icon-192.png" alt="" width="32" height="32">
+      <span class="brand-name">Grill</span>
+      <span class="brand-tag">Field companion</span>
+    </a>
+    <p class="who" id="who"></p>
+    <p class="tab-count" title="Saved in Session Storage: this tab only">Logged in this tab: <b id="tab-added">0</b></p>
+    <span class="badge" id="net-badge" role="status">Online</span>
+  </header>
+
+  <div class="banners" id="banners" aria-live="polite"></div>
+
+  <main id="main" class="grid">
+    <!-- ============ Left column: record ============ -->
+    <div class="col">
+      <section class="card" aria-labelledby="form-title">
+        <div class="card-head">
+          <h2 id="form-title">Log a viva</h2>
+          <span class="muted small" id="form-mode">New entry</span>
+        </div>
+        <form id="entry-form" novalidate>
+          <div class="field">
+            <label for="loc-display" id="loc-label">Location</label>
+            <div class="row">
+              <input id="loc-display" type="text" readonly placeholder="Press Get location" aria-describedby="geo-msg">
+              <button class="btn btn-outline" type="button" id="get-loc">Get location</button>
+            </div>
+            <div class="row small gap-s">
+              <button class="link" type="button" id="track-btn" aria-pressed="false">Start tracking</button>
+              <span class="muted" aria-hidden="true">·</span>
+              <button class="link" type="button" id="manual-btn">Type coordinates</button>
+              <span class="muted" aria-hidden="true">·</span>
+              <button class="link" type="button" id="pending-btn">Save as location pending</button>
+            </div>
+            <p class="msg" id="geo-msg" hidden></p>
+            <div class="row manual" id="manual-fields" hidden>
+              <div class="field"><label for="lat">Latitude</label><input id="lat" name="lat" inputmode="decimal" placeholder="12.9346"></div>
+              <div class="field"><label for="lng">Longitude</label><input id="lng" name="lng" inputmode="decimal" placeholder="77.6061"></div>
+            </div>
+          </div>
+
+          <div class="row two">
+            <div class="field">
+              <label for="student">Student register no.</label>
+              <input id="student" name="student" inputmode="numeric" autocomplete="off" placeholder="e.g. 2341109" maxlength="12">
+            </div>
+            <div class="field">
+              <label for="score">Viva score (0–100)</label>
+              <input id="score" name="score" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="e.g. 64">
+            </div>
+          </div>
+          <div class="field">
+            <label for="outcome">Outcome</label>
+            <select id="outcome" name="outcome">
+              <option>Pass</option><option>Borderline</option><option>Re-viva</option><option>Copy suspected</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="remarks">Remarks</label>
+            <textarea id="remarks" name="remarks" rows="2" maxlength="300" placeholder="e.g. Could not explain the fetch retry loop"></textarea>
+          </div>
+          <p class="draft-note" id="draft-note">No draft</p>
+          <ul class="errors" id="form-errors" hidden></ul>
+          <div class="row gap-s">
+            <button class="btn btn-primary" type="submit" id="save-btn">Save entry</button>
+            <button class="btn btn-ghost" type="button" id="cancel-edit" hidden>Cancel edit</button>
+            <button class="btn btn-ghost" type="button" id="clear-form">Clear form</button>
+          </div>
+          <p class="status" id="save-status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="list-title">
+        <div class="card-head">
+          <h2 id="list-title">Entries <span class="pill" id="total-count">0</span></h2>
+        </div>
+        <form class="filters" id="filter-form">
+          <div class="field"><label for="f-from">From</label><input id="f-from" type="date"></div>
+          <div class="field"><label for="f-to">To</label><input id="f-to" type="date"></div>
+          <div class="field">
+            <label for="f-outcome">Outcome</label>
+            <select id="f-outcome"><option value="">Any</option><option>Pass</option><option>Borderline</option><option>Re-viva</option><option>Copy suspected</option></select>
+          </div>
+          <div class="row gap-s end">
+            <button class="btn btn-outline" type="submit">Filter</button>
+            <button class="btn btn-ghost" type="button" id="f-clear">Clear</button>
+          </div>
+        </form>
+        <p class="small muted" id="filter-info"></p>
+        <div class="pending" id="pending-box" hidden>
+          <span id="pending-text"></span>
+          <button class="btn btn-outline btn-s" type="button" id="attach-loc">Attach current location</button>
+        </div>
+        <div class="table-wrap">
+          <table class="entries">
+            <thead><tr><th>#</th><th>When</th><th>Student</th><th>Score</th><th>Outcome</th><th>Location</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="small muted empty" id="list-empty" hidden>No entries match. Log a viva above or generate test data.</p>
+        <div class="row gap-s">
+          <button class="btn btn-ghost" type="button" id="load-more" hidden>Load 20 more</button>
+        </div>
+        <div class="row gap-s tools">
+          <button class="btn btn-green" type="button" id="gen-btn">Generate 5,900 test vivas</button>
+          <button class="btn btn-danger-outline" type="button" id="clear-all">Delete all entries</button>
+        </div>
+        <p class="status" id="gen-status" role="status"></p>
+      </section>
+    </div>
+
+    <!-- ============ Right column: analyse and draw ============ -->
+    <div class="col">
+      <section class="card" aria-labelledby="an-title">
+        <div class="card-head">
+          <h2 id="an-title">Marking drift <span class="muted small" id="an-params"></span></h2>
+        </div>
+        <p class="small muted">Rolling statistics of the viva score in time order. A drift alert fires when the moving average moves more than the threshold away from the day's opening average, and the whole 90% band agrees.</p>
+        <div class="row gap-s">
+          <button class="btn btn-amber" type="button" id="run-btn">Run analysis</button>
+          <button class="btn btn-danger-outline" type="button" id="cancel-btn" disabled>Cancel</button>
+          <label class="check"><input type="checkbox" id="main-thread"> Run on main thread</label>
+        </div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span id="progress-bar"></span></div>
+        <div class="row between small">
+          <span id="progress-text" class="muted">Not run yet</span>
+          <span class="heartbeat" title="Updated by JavaScript every frame. It stops while the main thread is blocked."><span class="beat" id="beat"></span> Page clock <b id="clock">0.0 s</b></span>
+        </div>
+        <div class="table-wrap">
+          <table class="timing">
+            <thead><tr><th>Run</th><th>Entries</th><th>Read</th><th>Analyse</th><th>Longest freeze</th><th>Page during run</th></tr></thead>
+            <tbody id="timing-rows"><tr class="placeholder"><td colspan="6">Run once in the worker and once on the main thread to compare.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="alert" id="drift-alert" hidden></div>
+        <div class="stats" id="stats"></div>
+        <div class="chart-box">
+          <canvas id="chart" aria-label="Line chart of viva scores over time with the moving average and drift highlighted" role="img"></canvas>
+          <div class="tooltip" id="tooltip" hidden></div>
+        </div>
+        <div class="row gap-s">
+          <button class="btn btn-outline" type="button" id="export-btn">Export PNG</button>
+          <span class="small muted" id="pick-info"></span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="set-title">
+        <div class="card-head"><h2 id="set-title">Settings <span class="muted small">(saved in Local Storage)</span></h2></div>
+        <form id="settings-form" novalidate>
+          <div class="row two">
+            <div class="field"><label for="s-examiner">Examiner name</label><input id="s-examiner" maxlength="60" placeholder="e.g. Dr. Iyer"></div>
+            <div class="field"><label for="s-centre">Viva centre</label><input id="s-centre" maxlength="60" placeholder="e.g. Block 4, CS labs"></div>
+          </div>
+          <div class="row three">
+            <div class="field"><label for="s-window">Window W (vivas)</label><input id="s-window" type="number" min="3" max="30" step="1"></div>
+            <div class="field"><label for="s-drift">Drift alert (points)</label><input id="s-drift" type="number" min="1" max="50" step="0.5"></div>
+            <div class="field"><label for="s-pass">Pass mark</label><input id="s-pass" type="number" min="0" max="100" step="1"></div>
+          </div>
+          <div class="row two">
+            <div class="field">
+              <label for="s-outcome">Default outcome</label>
+              <select id="s-outcome"><option>Pass</option><option>Borderline</option><option>Re-viva</option><option>Copy suspected</option></select>
+            </div>
+            <div class="field">
+              <label for="s-palette">Chart palette</label>
+              <select id="s-palette"><option value="ember">Ember</option><option value="contrast">High contrast</option></select>
+            </div>
+          </div>
+          <ul class="errors" id="settings-errors" hidden></ul>
+          <div class="row gap-s">
+            <button class="btn btn-primary" type="submit">Save settings</button>
+            <button class="btn btn-danger-outline" type="button" id="reset-settings">Reset settings</button>
+            <span class="small muted" id="settings-msg" role="status"></span>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer small muted">
+    <span>Cache: <b id="cache-name">checking…</b></span>
+    <span>Service worker: <b id="sw-state">checking…</b></span>
+    <span>Storage used: <b id="storage-use">…</b></span>
+    <button class="btn btn-outline btn-s" type="button" id="install-btn" hidden>Install app</button>
+  </footer>
+</body>
+</html>
