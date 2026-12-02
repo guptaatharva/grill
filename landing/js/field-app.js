@@ -609,7 +609,7 @@ async function runAnalysis({ auto = false } = {}) {
     await nextFrame(); // measure the freeze up to the first frame after the run
     const freeze = maxGap;
     const mode = onMain ? 'main' : 'worker';
-    if (!auto || !timings.worker) timings[mode] = { entries: cols.scores.length, readMs, analyseMs, freeze };
+    if (cols.scores.length && (!auto || !timings.worker)) timings[mode] = { entries: cols.scores.length, readMs, analyseMs, freeze };
     renderTimings();
     setProgress(1, 1, `Done ${onMain ? 'on the main thread' : 'in the worker'}: ${nf.format(cols.scores.length)} entries, ${result.lenient + result.harsh} in a drift window.`);
     showResult(cols, result);
