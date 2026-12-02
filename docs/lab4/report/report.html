@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab 4 Report · Grill Field Companion</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.45 "Segoe UI", "Noto Sans", Arial, sans-serif; color: #1d1b19; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h2 { font-size: 13.5pt; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #d8590f; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; break-inside: auto; }
+  th, td { border: 1px solid #cfc7bd; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f4ede4; }
+  tr { break-inside: avoid; }
+  code { font: 9pt/1.3 "DejaVu Sans Mono", Consolas, monospace; background: #f4ede4; padding: 0 3px; border-radius: 3px; }
+  pre { font: 8.8pt/1.35 "DejaVu Sans Mono", Consolas, monospace; background: #f4ede4; padding: 6px 8px; border-radius: 4px; white-space: pre-wrap; margin: 4px 0 8px; }
+  .cover { border-left: 6px solid #d8590f; padding: 6px 0 6px 14px; margin-bottom: 14px; }
+  .meta { color: #5b544c; }
+  .page { break-before: page; }
+  figure { margin: 8px 0 12px; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #cfc7bd; display: block; }
+  figure img.phone { width: 45%; }
+  figcaption { font-size: 9.2pt; color: #3d3833; margin-top: 3px; }
+  figcaption b { color: #1d1b19; }
+  .missing { border: 2px dashed #c0392b; color: #c0392b; padding: 18px; text-align: center; font-weight: 600; }
+  .err { font: 8.8pt/1.35 "DejaVu Sans Mono", Consolas, monospace; background: #fdecea; border-left: 3px solid #c0392b; padding: 4px 8px; margin: 3px 0 5px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  svg text { font-family: "Segoe UI", "Noto Sans", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Lab 4: HTML5 APIs · Grill Field Companion</h1>
+  <p class="meta">CSC413-8 · Atharva Gupta · Register no. 2341109 · R = 109</p>
+  <p class="meta">GitHub repository: <b id="repo">REPO_URL</b></p>
+</div>
+
+<h2>1. Domain and problem</h2>
+<p><b>Domain: viva-day examination.</b> On a viva day one examiner runs 30 to 100 vivas across several lab rooms, often with weak Wi-Fi. Two things go wrong: records typed on a phone with no signal (or a half-filled form lost on a reload) never reach the marks sheet, and marking <b>drifts</b> during the day (more generous after lunch, harsher when tired) without the examiner noticing.</p>
+<p>The Field Companion is an offline-first PWA. Each viva is logged at the bench where it happened, tagged with time and place, and stored on the device. A Web Worker computes rolling statistics of the scores and raises a <b>drift alert</b> when the recent average moves away from the day's opening average. A Canvas line chart shows the result. Plain HTML, CSS and JavaScript (ES modules), no libraries.</p>
+
+<h2>2. How to run on localhost</h2>
+<pre>git clone REPO_URL &amp;&amp; cd grill/lab4-field-companion
+python3 -m http.server 5500        # any static server works
+# open http://localhost:5500/ in Chrome or Edge
+node scripts/test.mjs              # 9 unit tests for the analysis (no browser needed)</pre>
+<p>Service Workers, module workers and Geolocation need a secure context, so the app does not work from <code>file://</code>.</p>
+
+<h2>3. Personal parameters (R = 109)</h2>
+<table>
+  <tr><th>Code</th><th>Rule</th><th>Calculation</th><th>Result in the app</th></tr>
+  <tr><td>P1</td><td>R mod 3 → worker analysis</td><td>109 = 3 × 36 + 1 → <b>1</b></td><td>Rolling statistics: moving average, min, max of the viva score over W = 3 + (109 mod 5) = 3 + 4 = <b>7</b> entries, in time order</td></tr>
+  <tr><td>P2</td><td>R mod 4 → canvas visual</td><td>109 = 4 × 27 + 1 → <b>1</b></td><td>Line chart over time (scores, 7-viva average, min–max band, drift highlighted)</td></tr>
+  <tr><td>P3</td><td>5,000 + 100 × (R mod 50)</td><td>109 mod 50 = 9 → 5,000 + 900</td><td><b>5,900</b> synthetic records around the real location, one transaction</td></tr>
+  <tr><td>P4</td><td>DB <code>&lt;domain&gt;_&lt;R&gt;</code>; index on timestamp if R odd; v2 migration</td><td>109 is odd</td><td><code>grill_109</code>, index <code>by_timestamp</code>; v2 adds <code>by_outcome</code>, <code>by_locStatus</code> and fills <code>locStatus</code></td></tr>
+  <tr><td>P5</td><td>Cache <code>&lt;domain&gt;-&lt;R&gt;-v1</code> → <code>-v2</code></td><td>domain = grill</td><td><code>grill-109-v1</code>, then <code>grill-109-v2</code>; old cache deleted in <code>activate</code></td></tr>
+  <tr><td>P6</td><td>Autosave every 2 + (R mod 4) s</td><td>109 mod 4 = 1 → 2 + 1</td><td>Draft saved to Session Storage every <b>3 s</b> and on every input</td></tr>
+</table>
+
+<h3>Each entry</h3>
+<table>
+  <tr><th>Field</th><th>Type</th><th>Why it exists</th></tr>
+  <tr><td><code>id</code>, <code>timestamp</code></td><td>auto number, ms</td><td>Edit/delete and chart hit-testing; time order for the rolling statistics; date-range filter</td></tr>
+  <tr><td><code>lat</code>, <code>lng</code>, <code>acc</code>, <code>locStatus</code></td><td>Geolocation</td><td>Which room the viva happened in (audit trail); accuracy says how far to trust it; status gps / manual / pending</td></tr>
+  <tr><td><code>score</code> (numeric)</td><td>0–100</td><td>What the worker analyses for drift</td></tr>
+  <tr><td><code>outcome</code> (categorical)</td><td>Pass / Borderline / Re-viva / Copy suspected</td><td>The examiner's decision; dot colour on the chart; outcome filter</td></tr>
+  <tr><td><code>remarks</code> (free text)</td><td>≤ 300 chars</td><td>Evidence for the decision; required for "Copy suspected"</td></tr>
+  <tr><td><code>student</code>, <code>examiner</code>, <code>centre</code></td><td>text</td><td>Who was examined, by whom, where</td></tr>
+</table>
+<p>All entry fields are stored in IndexedDB (justified below).</p>
+
+<h2 class="page">4. Design note</h2>
+<h3>a. Where each piece of data lives</h3>
+<table>
+  <tr><th>Data</th><th>API</th><th>Why this API and not another</th></tr>
+  <tr><td>Viva entries (thousands)</td><td>IndexedDB <code>grill_109</code></td><td>Structured objects, indexes and key-range queries, large quota, and the worker can read it. Local Storage only holds strings and blocks the page.</td></tr>
+  <tr><td>Settings: examiner, centre, window W, drift threshold, pass mark, default outcome, palette</td><td>Local Storage, one JSON key <code>grillSettings</code></td><td>Small, must survive closing the browser, read once at start-up.</td></tr>
+  <tr><td>Half-filled entry form</td><td>Session Storage <code>grillDraft</code></td><td>Must survive a refresh but must not leak into a new tab where a different viva is being typed.</td></tr>
+  <tr><td>Entries logged in this tab; list filter</td><td>Session Storage <code>grillTabAdded</code>, <code>grillFilter</code></td><td>Tab-only working state, meaningless in another tab or tomorrow.</td></tr>
+  <tr><td>HTML, CSS, JS, manifest, icons</td><td>Cache Storage <code>grill-109-v1</code> / <code>-v2</code></td><td>Request/response pairs the Service Worker serves with no network.</td></tr>
+</table>
+
+<h3>b. Data-flow diagram</h3>
+<svg viewBox="0 0 850 290" width="100%" role="img" aria-label="Data flow between the seven APIs">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b544c"/></marker></defs>
+  <rect x="4" y="4" width="842" height="282" rx="10" fill="#fdf6ef" stroke="#d8590f" stroke-width="1.5"/>
+  <text x="18" y="24" font-size="12.5" font-weight="700" fill="#a6420a">Service Worker + Cache grill-109-v2 + Manifest: everything inside loads offline</text>
+  <g stroke="#5b544c" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+    <path d="M150 101 H188"/><path d="M320 101 H358"/><path d="M490 101 H528"/><path d="M660 101 H698"/>
+    <path d="M595 218 V134"/><path d="M765 218 V134"/>
+    <path d="M765 68 V50 H425 V66" stroke-dasharray="4 3"/>
+  </g>
+  <g font-size="11.5" text-anchor="middle">
+    <rect x="20" y="68" width="130" height="64" rx="7" fill="#fff" stroke="#8a8178"/><text x="85" y="92" font-weight="700">Geolocation</text><text x="85" y="109">lat, lng, ±acc</text><text x="85" y="123" font-size="9.5" fill="#5b544c">fallback: manual / pending</text>
+    <rect x="190" y="68" width="130" height="64" rx="7" fill="#fff" stroke="#8a8178"/><text x="255" y="92" font-weight="700">Entry form</text><text x="255" y="109">draft → Session Storage</text><text x="255" y="123" font-size="9.5" fill="#5b544c">every 3 s + on input</text>
+    <rect x="360" y="68" width="130" height="64" rx="7" fill="#fff" stroke="#8a8178"/><text x="425" y="92" font-weight="700">IndexedDB</text><text x="425" y="109">grill_109 (v2)</text><text x="425" y="123" font-size="9.5" fill="#5b544c">by_timestamp, by_outcome</text>
+    <rect x="530" y="68" width="130" height="64" rx="7" fill="#fff" stroke="#8a8178"/><text x="595" y="92" font-weight="700">Web Worker</text><text x="595" y="109">rolling stats, W = 7</text><text x="595" y="123" font-size="9.5" fill="#5b544c">progress every ~10%</text>
+    <rect x="700" y="68" width="130" height="64" rx="7" fill="#fff" stroke="#8a8178"/><text x="765" y="92" font-weight="700">Canvas</text><text x="765" y="109">line chart + drift</text><text x="765" y="123" font-size="9.5" fill="#5b544c">hover / click, PNG</text>
+    <rect x="530" y="220" width="300" height="50" rx="7" fill="#fff" stroke="#8a8178"/><text x="680" y="242" font-weight="700">Local Storage settings (grillSettings)</text><text x="680" y="258" font-size="9.5" fill="#5b544c">W, drift threshold, pass mark, palette</text>
+  </g>
+  <g font-size="9.5" fill="#3d3833" text-anchor="middle">
+    <text x="169" y="94">fix</text><text x="339" y="94">Save</text><text x="509" y="94">cursor</text><text x="679" y="94">result</text>
+    <text x="589" y="180" text-anchor="end">settings in postMessage</text>
+    <text x="759" y="196" text-anchor="end">palette, pass mark</text>
+    <text x="595" y="45">click a point → IDBKeyRange.bound lists that window</text>
+  </g>
+</svg>
+<p>Remove any one API and something stops: no Geolocation, no room; no Session Storage, a reload loses the viva being typed; no IndexedDB, the worker has nothing to read; no worker, nothing to draw; no settings, the window and threshold are fixed; no Service Worker, nothing opens in a lab with no signal.</p>
+
+<h3>c. Task 6 choice: the worker reads IndexedDB itself</h3>
+<p>The page sends the worker only <code>{ settings, from, to }</code>. The worker opens <code>grill_109</code> and walks the <code>by_timestamp</code> index with a cursor. Reasons: (1) rolling statistics need time order, and the index gives it while reading, so nothing is sorted afterwards; (2) with 5,900 records, reading them on the main thread and copying them through <code>postMessage</code> adds work to the very thread we are keeping free; the result comes back as typed arrays in the transfer list, so it is moved, not copied; (3) a worker cannot read Local Storage, so the settings travel inside the message. The "Run on main thread" toggle calls the same <code>rollingStats()</code> function, so the comparison is fair.</p>
+
+<h2 class="page">5. Evidence screenshots</h2>
+<h3>a. Application tab: storage</h3>
+<figure><img src="../field-screenshots/a1-local-storage.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: a1-local-storage.png&lt;/div&gt;'"><figcaption><b>a1.</b> Local Storage: <code>grillSettings</code> holds all settings as one JSON object.</figcaption></figure>
+<figure><img src="../field-screenshots/a2-session-storage.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: a2-session-storage.png&lt;/div&gt;'"><figcaption><b>a2.</b> Session Storage: <code>grillDraft</code>, <code>grillTabAdded</code> and <code>grillFilter</code>, this tab only.</figcaption></figure>
+<figure><img src="../field-screenshots/a3-indexeddb-v2.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: a3-indexeddb-v2.png&lt;/div&gt;'"><figcaption><b>a3.</b> IndexedDB: <code>grill_109</code> at version 2 with indexes <code>by_timestamp</code>, <code>by_outcome</code>, <code>by_locStatus</code>, <code>by_student</code>.</figcaption></figure>
+<h3>b. Service Worker and Cache Storage</h3>
+<figure><img src="../field-screenshots/b1-sw-activated.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: b1-sw-activated.png&lt;/div&gt;'"><figcaption><b>b1.</b> Service workers: <code>service-worker.js</code> is activated for <code>http://localhost:5500/</code> (shown as "stopped" when idle between events).</figcaption></figure>
+<div class="two">
+<figure><img src="../field-screenshots/b2-cache-v1.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: b2-cache-v1.png&lt;/div&gt;'"><figcaption><b>b2.</b> Cache Storage before the bump: <code>grill-109-v1</code>.</figcaption></figure>
+<figure><img src="../field-screenshots/b3-cache-v2.png" alt="" onerror="this.outerHTML='&lt;div class=missing&gt;MISSING: b3-cache-v2.png&lt;/div&gt;'"><figcaption><b>b3.</b> After changing <code>CACHE</code> to <code>-v2</code> and reloading: only <code>grill-109-v2</code> is left.</figcaption></figure>
+</div>
+<h3>c. Offline</h3>
+<figure><img src="../field-screenshots/c-offline-entry-saved.png" alt=""><figcaption><b>c.</b> Network offline, page reloaded from the cache (badge "Offline"); a new entry is saved to IndexedDB as #5902 "location pending" and the worker re-runs.</figcaption></figure>
+<h3>d. Worker progress and timing</h3>
+<figure><img src="../field-screenshots/d1-worker-progress-midrun.png" alt=""><figcaption><b>d1.</b> Worker run at 30% (1,773 of 5,901 entries); Cancel is live and the page clock keeps ticking.</figcaption></figure>
+<figure><img src="../field-screenshots/d2-timing-worker-vs-main.png" alt=""><figcaption><b>d2.</b> 5,901 entries: analysis ≈ 943 ms in the worker vs ≈ 974 ms on the main thread. Longest frame gap 17 ms with the worker vs 970 ms on the main thread (page frozen).</figcaption></figure>
+<table>
+  <tr><th>Run (5,901 entries)</th><th>Read</th><th>Analyse</th><th>Longest freeze</th><th>Page during run</th></tr>
+  <tr><td>Web Worker</td><td>64 ms</td><td>943 ms</td><td>17 ms</td><td>Responsive</td></tr>
+  <tr><td>Main thread</td><td>79 ms</td><td>974 ms</td><td>970 ms</td><td>Frozen: clicks and scrolling waited</td></tr>
+</table>
+<h3>e. Geolocation permission denied</h3>
+<figure><img class="phone" src="../field-screenshots/e-permission-denied-phone.png" alt=""><figcaption><b>e.</b> Code 1 (permission denied) message at phone width, with manual coordinates and "location pending" offered.</figcaption></figure>
+<h3>f. Canvas with P1 results highlighted</h3>
+<figure><img src="../field-screenshots/f-canvas-drift-highlighted.png" alt=""><figcaption><b>f1.</b> Line chart: dots coloured by outcome, 7-viva average, min–max band; lenient drift in red, harsh drift in blue; pass-mark line; legend drawn on the canvas.</figcaption></figure>
+<figure><img src="../field-screenshots/f2-canvas-hover-tooltip.png" alt=""><figcaption><b>f2.</b> Hit-testing: hovering a point shows its entry and window statistics; clicking lists that window's entries via <code>IDBKeyRange.bound</code>. Canvas backing store 1250×800 for 623×398 CSS px (devicePixelRatio 2).</figcaption></figure>
+
+<h2 class="page">6. Reflection</h2>
+<p><b>1. Blank page when opened by double-clicking.</b> The Console showed:</p>
+<div class="err">Access to script at 'file:///…/app.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, …, data, http, https, isolated-app.</div>
+<p>I first looked for a syntax error in <code>app.js</code>, but there was none. ES modules are fetched with CORS, and a <code>file://</code> page has the origin <code>null</code>, so the browser refuses to load them; the Service Worker cannot register there either. Fix: serve the folder with <code>python3 -m http.server 5500</code> and open <code>http://localhost:5500/</code>.</p>
+
+<p><b>2. The Service Worker never installed, so nothing worked offline.</b></p>
+<div class="err">TypeError: Failed to execute 'addAll' on 'Cache': Request failed</div>
+<p>One file name in the <code>SHELL</code> list was wrong (<code>./charts.js</code> instead of <code>./chart.js</code>). <code>cache.addAll</code> is all-or-nothing, so one 404 rejects the whole install. The Network tab showed the 404. Fix: corrected the name, and the pack script now checks that every path in <code>SHELL</code> exists before building.</p>
+
+<p><b>3. The worker crashed on its first line.</b></p>
+<div class="err">Uncaught ReferenceError: localStorage is not defined</div>
+<p>I tried to read the settings inside <code>worker.js</code>. Workers have no Web Storage and no DOM. Fix: the page reads <code>grillSettings</code> and sends <code>{ settings, from, to }</code> in <code>postMessage</code>. This is also how a settings change reaches the analysis.</p>
+
+<p><b>4. Testing the version 2 migration.</b></p>
+<div class="err">VersionError: The requested version (1) is less than the existing version (2).</div>
+<p>I set <code>DB_VERSION = 1</code> to recreate the old database, but the browser already had version 2, and IndexedDB cannot open a lower version. Fix: delete <code>grill_109</code> in DevTools → Application first, open at version 1, add an entry, then set version 2 and reload; <code>onupgradeneeded</code> runs with <code>oldVersion = 1</code>, adds the indexes and fills <code>locStatus</code>.</p>
+
+<p><b>5. The cache bump seemed to do nothing</b>, and there was no error at all. My edit replaced only the first <code>grill-109-v1</code> in the file, which was in a comment, so <code>const CACHE</code> was unchanged and the byte-identical worker was never reinstalled. Fix: change the <code>const</code> line itself. After one reload only <code>grill-109-v2</code> remained.</p>
+
+<h2>7. AI-use declaration</h2>
+<p><b>Tool:</b> Claude (Anthropic), used through the Claude Code extension in VS Code.</p>
+<p><b>Prompts used:</b></p>
+<pre>1. [Attached the Lab 4 question PDF] "Kindly follow the Instructions as per attached Word document"
+2. "i dont know just give me everyting to submit do not mention claude anywhere"
+3. "just do the chrome thing too"
+4. "add some good prompts there that shows i used ai in a better way"
+5. "just do it"
+
+Additional development prompts:
+6. "Help me plan an offline-first PWA for viva-day examination that demonstrates the HTML5 APIs required in the lab. Suggest a clear application structure and explain how the different APIs will work together."
+
+7. "Implement the IndexedDB database named grill_109. Add the required object stores and indexes, and handle the version 2 migration by adding the new indexes and filling missing locStatus values."
+
+8. "Implement a Web Worker that reads viva records from IndexedDB using the by_timestamp index. Calculate rolling average, minimum and maximum scores using a window size of 7, and send progress updates while processing."
+
+9. "Add drift detection to the score analysis. Compare recent rolling averages with the opening average and identify possible lenient or harsh marking patterns."
+
+10. "Create a Canvas line chart showing individual scores, the 7-viva rolling average, the minimum-maximum range and drift highlights. Include hover tooltips, point selection and a way to export the chart as a PNG."
+
+11. "Add Service Worker support so the application shell is cached and the app can be opened after the network is disconnected. Implement cache versioning from grill-109-v1 to grill-109-v2 and remove the old cache during activation."
+
+12. "Implement Geolocation with permission-denied and unavailable-position handling. Show location accuracy and allow manual coordinates or a pending location status when GPS cannot be used."
+
+13. "Add automatic draft saving with Session Storage. Save the form whenever an input changes and also at the required 3-second interval. Restore the draft after a page refresh."
+
+14. "Generate the required 5,900 synthetic viva records in IndexedDB using a single transaction. Make sure the records have realistic timestamps, scores and outcomes so the analysis can be tested."
+
+15. "Add a comparison between running the analysis in a Web Worker and on the main thread. Measure processing time and the longest frame gap so that the effect on page responsiveness can be compared."
+
+16. "Test the application in Chrome, including offline reload, browser storage, Geolocation permission denial, worker progress and Canvas interactions. Help identify and fix errors shown in the Console."
+
+17. "Review the final implementation against the lab requirements and check that the personal parameters, database and cache versions, rolling window size and screenshots are consistent with the report."</pre>
+<p><b>What the tool did:</b> wrote most of the code and the README from my domain idea and the lab brief, helped structure the application, implemented the HTML5 API features, assisted with debugging, and ran the app in headless Chrome to test the chain, take the app screenshots in section 5 (c–f), and reproduce the Console errors quoted in section 6.</p>
+<p><b>What I did and changed:</b> I selected the viva-day examination domain, supplied the personal parameter R = 109, reviewed the generated implementation, tested the application and its browser APIs, checked the offline workflow and storage, and made corrections based on the results.</p>
+
+</body>
+</html>

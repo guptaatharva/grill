@@ -6,7 +6,12 @@
     "build:viva": "tailwindcss -i landing/src/viva-day.input.css -o landing/css/viva-day.css --minify",
     "watch:viva": "tailwindcss -i landing/src/viva-day.input.css -o landing/css/viva-day.css --watch",
     "pack:lab2": "bash scripts/pack-lab2.sh",
-    "pack:lab3": "bash scripts/pack-lab3.sh"
+    "pack:lab3": "bash scripts/pack-lab3.sh",
+    "pack:lab4": "bash scripts/pack-lab4.sh",
+    "test:lab4": "node scripts/test-lab4.mjs",
+    "gen:lab4": "node scripts/gen-cohort.mjs",
+    "test:field": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-field.mjs",
+    "pack:field": "bash scripts/pack-lab4-field.sh"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.17",
